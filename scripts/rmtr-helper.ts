@@ -11,7 +11,7 @@ const displayedState: { isDisplayed: boolean; type: 'full' | 'single'; title: st
     title: undefined,
 };
 
-let shouldStopTabClosure = true;
+let shouldStopTabClosure = false;
 
 mw.loader.using(['mediawiki.util'], () => {
     if (mw.config.get('wgPageName') !== 'Wikipedia:Requested_moves/Technical_requests') return;
@@ -101,6 +101,8 @@ async function getPageRevision() {
  * @param elementToInsertBefore The element to insert the helper dialog before, if not at the start of the page content.
  */
 async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?: HTMLElement) {
+    shouldStopTabClosure = true; // eslint-disable-line unicorn/no-top-level-assignment-in-function
+
     const displayedStateType: typeof displayedState.type = titleToReview ? 'single' : 'full';
 
     if (
@@ -235,20 +237,23 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
         else allRequests[section] = [];
     }
 
-    const specificRequestToReview = titleToReview
+    const matchedRequests = titleToReview
         ? Object.values(allRequests)
               .flat()
-              .find((request) => new mw.Title(request.original).toString() === titleToReview.toString())
+              .filter((request) => new mw.Title(request.original).toString() === titleToReview.toString())
         : undefined;
 
-    if (titleToReview && !specificRequestToReview) {
+    if (titleToReview && matchedRequests!.length === 0) {
         mw.notify(`Could not find request with title "${titleToReview.toText()}" in page source`, { type: 'error' });
 
         return;
     }
 
-    const fullSpecificRequestObject = specificRequestToReview
-        ? { [`${specificRequestToReview.section} (selected request only)`]: [specificRequestToReview] }
+    if (titleToReview && matchedRequests!.length > 0)
+        mw.notify(`Multiple requests to move "${titleToReview.toText()}" found in page source, choosing the first one`, { type: 'warn' });
+
+    const fullSpecificRequestObject = titleToReview
+        ? { [`${matchedRequests![0].section} (selected request only)`]: [matchedRequests![0]] }
         : undefined;
 
     const resolvedAllRequests = fullSpecificRequestObject ?? allRequests;
@@ -555,6 +560,8 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
         displayedState.title = undefined;
 
         outputElement.remove();
+
+        shouldStopTabClosure = false; // eslint-disable-line unicorn/no-top-level-assignment-in-function
     });
 
     buttonContainer.append(submitButton, cancelButton);

@@ -38,7 +38,7 @@ mw.loader.using(['mediawiki.util'], () => {
     // Load inline links
     const requestListElements = document
         .querySelector('#mw-content-text > div')!
-        .querySelectorAll(':scope ul > li')
+        .querySelectorAll<HTMLLIElement>(':scope ul > li')
         .values()
         .filter((listItemElement) => {
             const anchorElements = listItemElement.querySelectorAll('a').values();
@@ -67,7 +67,7 @@ mw.loader.using(['mediawiki.util'], () => {
         reviewLinkElement.addEventListener('click', (event) => {
             event.preventDefault();
 
-            void loadHelperDialog(originTitle);
+            void loadHelperDialog(originTitle, requestListElement);
         });
 
         discussLink?.after(
@@ -98,8 +98,9 @@ async function getPageRevision() {
 /**
  * Loads the helper dialog for reviewing move requests.
  * @param titleToReview The title of the specific page to review, if applicable.
+ * @param elementToInsertBefore The element to insert the helper dialog before, if not at the start of the page content.
  */
-async function loadHelperDialog(titleToReview?: mw.Title) {
+async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?: HTMLElement) {
     const displayedStateType: typeof displayedState.type = titleToReview ? 'single' : 'full';
 
     if (
@@ -546,7 +547,8 @@ async function loadHelperDialog(titleToReview?: mw.Title) {
 
     outputElement.append(submitButton);
 
-    mw.util.$content[0].prepend(outputElement);
+    if (elementToInsertBefore) elementToInsertBefore.after(outputElement);
+    else mw.util.$content[0].prepend(outputElement);
 
     outputElement.scrollIntoView();
 }

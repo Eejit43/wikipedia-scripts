@@ -325,7 +325,7 @@
     },
     "rmtr-helper": {
         "short-description": "User script to help handle requests at [[WP:RM/TR]]",
-        "description": "This user script helps handle requests at [[WP:RM/TR]] (technical move requests). A link is added to the \"More\"/\"Tools\" dropdown menu (or sidebar), which creates a UI at the top of the page, allowing requests to be removed and moved between sections with comments. Additionally, there is a new link added to requests themselves called \"review\" to review them individually.\n\n'''The script does not currently actually move pages!'''",
+        "description": "This user script helps handle requests at [[WP:RM/TR]] (technical move requests). A link is added to the \"More\"/\"Tools\" dropdown menu (or sidebar), which creates a UI at the top of the page, allowing requests to be removed and moved between sections with comments. Additionally, there is a new link added to requests themselves (\"review\") that can be used to review them individually.\n\n'''The script does not currently actually move pages!'''",
         "changelog": {
             "2026|11|29": "Add link on individual requests to review them specifically.",
             "2026|07|12": "Add dark mode support.",

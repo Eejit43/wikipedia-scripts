@@ -459,8 +459,10 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
         outputElement.append(sectionContent);
     }
 
+    const buttonContainer = document.createElement('div');
+    buttonContainer.id = 'rmtr-footer-button-container';
+
     const submitButton = document.createElement('button');
-    submitButton.id = 'rmtr-review-submit';
     submitButton.textContent = 'Submit';
     submitButton.addEventListener('click', async () => {
         const newPageRevision = await getPageRevision();
@@ -545,7 +547,19 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
 
     submitButton.append(loadingSpinner);
 
-    outputElement.append(submitButton);
+    const cancelButton = document.createElement('button');
+    cancelButton.textContent = 'Cancel';
+    cancelButton.addEventListener('click', () => {
+        displayedState.isDisplayed = false;
+        displayedState.type = 'full';
+        displayedState.title = undefined;
+
+        outputElement.remove();
+    });
+
+    buttonContainer.append(submitButton, cancelButton);
+
+    outputElement.append(buttonContainer);
 
     if (elementToInsertBefore) elementToInsertBefore.after(outputElement);
     else mw.util.$content[0].prepend(outputElement);

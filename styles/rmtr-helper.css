@@ -43,8 +43,10 @@
     }
 }
 
-#rmtr-review-submit {
-    margin-top: 0.2em;
+#rmtr-footer-button-container {
+    display: flex;
+    margin-top: 0.5em;
+    gap: 0.5em;
 }
 
 /* Modified from Max Beier's "text-spinners" (https://github.com/maxbeier/text-spinners) */

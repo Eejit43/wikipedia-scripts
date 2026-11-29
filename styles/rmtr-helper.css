@@ -1,3 +1,7 @@
+.rmtr-review-link {
+    font-style: italic;
+}
+
 #rmtr-review-result {
     margin: 1em;
     padding: 2.5%;
@@ -6,6 +10,7 @@
     background-color: var(--background-color-neutral-subtle, #f8f9fa);
     border: 1px solid var(--border-color-base, #a2a9b1);
     border-radius: 2px;
+    scroll-margin-top: 25px;
 }
 
 #rmtr-review-header {

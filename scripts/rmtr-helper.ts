@@ -225,7 +225,7 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
                 parameters.original = parameters[1]?.replace(/^\[+/, '').replace(/\]+$/, '') ?? 'UNKNOWN';
                 parameters.destination = parameters[2]?.replace(/^\[+/, '').replace(/\]+$/, '') ?? 'UNKNOWN';
 
-                parameters.requester ??= parameters.sig?.match(/\[\[User:(.*?)(?:\||\]\])/)?.[1].trim();
+                parameters.requester ||= parameters.sig?.match(/\[\[User:(.*?)(?:\||\]\])/)?.[1].trim(); // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
 
                 parameters.section = section;
 
@@ -519,9 +519,12 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
 
         endResult = endResult.replaceAll(new RegExp(`\n{2,}(={3,}[^\n]*${sections.join('|')} *={3,})`, 'g'), '\n$1'); // eslint-disable-line regexp/optimal-quantifier-concatenation
 
-        const hasNoRemaining = Object.values(resolvedAllRequests).every((section) =>
-            section.every((request) => request.result && 'remove' in request.result),
-        );
+        const allRequestsAmount = Object.values(allRequests).flat().length;
+        const resolvedRequestsAmount = Object.values(resolvedAllRequests).flat().length;
+
+        const hasNoRemaining =
+            allRequestsAmount === resolvedRequestsAmount &&
+            Object.values(resolvedAllRequests).every((section) => section.every((request) => request.result && 'remove' in request.result));
 
         const editSummary = `Handled ${changes.total} request${changes.total > 1 ? 's' : ''}: ${
             Object.entries(changes.remove).length > 0

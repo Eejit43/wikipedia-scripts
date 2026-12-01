@@ -41,21 +41,26 @@ mw.loader.using(['mediawiki.util'], () => {
         .querySelectorAll<HTMLLIElement>(':scope ul > li')
         .values()
         .filter((listItemElement) => {
+            if (listItemElement.classList.contains('autoconfirmed-show')) return false; // Skip header element that happens to have a matching link
+
             const anchorElements = listItemElement.querySelectorAll('a').values();
 
-            const hasDiscussLink = anchorElements.some((element) => element.textContent.trim() === 'discuss');
+            const hasDiscussOrMoveLink = anchorElements.some(
+                (element) => element.textContent.trim() === 'discuss' || element.textContent.trim() === 'move',
+            );
 
-            return hasDiscussLink;
+            return hasDiscussOrMoveLink;
         });
 
     for (const requestListElement of requestListElements) {
         const rawOriginTitle = new URL(requestListElement.querySelector('a')!.href).pathname.replace(/^\/wiki\//, '');
         const originTitle = new mw.Title(decodeURIComponent(rawOriginTitle));
 
-        const discussLink = requestListElement
-            .querySelectorAll('a')
-            .values()
-            .find((element) => element.textContent.trim() === 'discuss');
+        const anchorElements = requestListElement.querySelectorAll('a').values().toArray();
+
+        const discussOrMoveLink =
+            anchorElements.find((element) => element.textContent.trim() === 'discuss') ??
+            anchorElements.find((element) => element.textContent.trim() === 'move');
 
         const bulletElement = document.createElement('b');
         bulletElement.textContent = '·';
@@ -70,7 +75,7 @@ mw.loader.using(['mediawiki.util'], () => {
             void loadHelperDialog(originTitle, requestListElement);
         });
 
-        discussLink?.after(
+        discussOrMoveLink?.after(
             '\u{A0}', // Non-breaking space
             bulletElement,
             ' ',

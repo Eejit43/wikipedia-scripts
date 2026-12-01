@@ -249,7 +249,7 @@ async function loadHelperDialog(titleToReview?: mw.Title, elementToInsertBefore?
         return;
     }
 
-    if (titleToReview && matchedRequests!.length > 0)
+    if (titleToReview && matchedRequests!.length > 1)
         mw.notify(`Multiple requests to move "${titleToReview.toText()}" found in page source, choosing the first one`, { type: 'warn' });
 
     const fullSpecificRequestObject = titleToReview

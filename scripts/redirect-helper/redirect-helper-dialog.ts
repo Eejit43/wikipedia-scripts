@@ -1088,6 +1088,61 @@ export default class RedirectHelperDialog {
     }
 
     /**
+     * Validates the syncing of the redirect talk page (ensures the target exists and is not a redirect), and notifies of any errors.
+     * @param destination The destination to validate.
+     */
+    private async isTalkPageTargetValid(destination: string) {
+        const destinationData = (await api
+            .get({
+                action: 'query',
+                formatversion: '2',
+                titles: destination,
+            } satisfies ApiQueryPagePropsParams)
+            .catch((errorCode) => {
+                mw.notify(`New talk page target "${destination}" was not able to be fetched from the API (${errorCode})! Skipping sync.`, {
+                    type: 'error',
+                });
+
+                return null;
+            })) as PageInfoResult | null;
+
+        if (destinationData?.query!.pages[0].missing)
+            mw.notify(`New talk page target "${destination}" does not exist! Skipping sync.`, { type: 'error' });
+
+        if (!destinationData || destinationData.query!.pages[0].missing) return false;
+
+        const destinationParseResult = (await api
+            .get({
+                action: 'parse',
+                page: destination,
+                prop: ['text'],
+                redirects: true,
+            } satisfies ApiParseParams)
+            .catch((errorCode) => {
+                mw.notify(`New talk page target "${destination}" was not able to be parsed by the API (${errorCode})! Skipping sync.`, {
+                    type: 'error',
+                });
+
+                return null;
+            })) as PageParseResult | null;
+
+        if (!destinationParseResult) return false;
+
+        /* Double redirects */
+        if (destinationParseResult.parse!.redirects.length > 0) {
+            const destinationRedirect =
+                destinationParseResult.parse!.redirects[0].to +
+                (destinationParseResult.parse!.redirects[0].tofragment ? `#${destinationParseResult.parse!.redirects[0].tofragment}` : '');
+
+            mw.notify(`New talk page target "${destination}" is a redirect to "${destinationRedirect}". Skipping sync.`, { type: 'error' });
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Handles the event when the user clicks the "Submit" button.
      */
     private async handleSubmitButtonClick() {
@@ -1199,28 +1254,34 @@ export default class RedirectHelperDialog {
 
         mw.notify(`Redirect ${this.doesExist ? 'edited' : 'created'} successfully!`, { type: 'success' });
 
+        let shouldDelayReload = false;
+
         /* Sync talk page checkbox handler */
         if (this.syncTalkCheckbox?.isSelected()) {
             this.submitButton.setLabel('Editing talk page...');
 
+            const talkPageRedirectDestination = this.parsedDestination!.getTalkPage()!.getPrefixedText();
+
             const isFromMove = this.tagSelect.getValue().includes('R from move');
 
-            const output = this.createOutput(
-                this.parsedDestination!.getTalkPage()!.getPrefixedText(),
-                isFromMove ? ['R from move'] : [],
-                undefined,
-                undefined,
-                [],
-            );
+            const isValid = await this.isTalkPageTargetValid(talkPageRedirectDestination);
+            if (isValid) {
+                const talkPageOutput = this.createOutput(
+                    talkPageRedirectDestination,
+                    isFromMove ? ['R from move'] : [],
+                    undefined,
+                    undefined,
+                    [],
+                );
 
-            const talkResult = await this.editOrCreate(
-                this.pageTitleParsed.getTalkPage()!.getPrefixedText(),
-                output,
-                'Syncing redirect from subject page' + this.SCRIPT_MESSAGE,
-            );
-            if (!talkResult) return;
-
-            mw.notify('Talk page synced successfully!', { type: 'success' });
+                const talkResult = await this.editOrCreate(
+                    this.pageTitleParsed.getTalkPage()!.getPrefixedText(),
+                    talkPageOutput,
+                    'Syncing redirect from subject page' + this.SCRIPT_MESSAGE,
+                );
+                if (talkResult) mw.notify('Talk page synced successfully!', { type: 'success' });
+                else mw.notify('Failed to sync talk page!', { type: 'error' });
+            } else shouldDelayReload = true;
         }
 
         /* Patrol checkbox handler */
@@ -1239,16 +1300,23 @@ export default class RedirectHelperDialog {
                             { type: 'error' },
                         );
 
+                        shouldDelayReload = true;
+
                         return null;
                     })) as object | null;
                 if (patrolResult) mw.notify('Redirect patrolled successfully!', { type: 'success' });
             } else if (markReviewedButton) {
                 markReviewedButton.click();
                 mw.notify('Redirect patrolled successfully!', { type: 'success' });
-            } else mw.notify('Page curation toolbar not found, redirect cannot be patrolled!', { type: 'error' });
+            } else {
+                mw.notify('Page curation toolbar not found, redirect cannot be patrolled!', { type: 'error' });
+                shouldDelayReload = true;
+            }
         }
 
         this.submitButton.setLabel('Complete, reloading...');
+
+        if (shouldDelayReload) await new Promise((resolve) => setTimeout(resolve, 3000));
 
         window.location.assign(mw.util.getUrl(this.pageTitle, { redirect: 'no' }));
     }
